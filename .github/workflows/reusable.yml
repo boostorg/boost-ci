@@ -1469,7 +1469,7 @@ jobs:
             extra_args=""
             # On Windows DLLs need to be either in PATH or in the same folder as the executable, so put all binaries into the same folder
             if [[ "$RUNNER_OS" == "Windows" ]] && [[ "${{matrix.build_shared}}" == "ON" ]]; then
-                extra_args="-DCMAKE_RUNTIME_OUTPUT_DIRECTORY='$(pwd)/bin'"
+                extra_args="-DCMAKE_RUNTIME_OUTPUT_DIRECTORY='$(cygpath -w "$(pwd)/bin")'"
             fi
             cmake -G "${{matrix.generator}}" -DBOOST_CI_INSTALL_TEST=OFF -DCMAKE_BUILD_TYPE=${{matrix.build_type}} -DBUILD_SHARED_LIBS=${{matrix.build_shared}} $extra_args ..
             cmake --build . --config ${{matrix.build_type}} $cmake_parallel
