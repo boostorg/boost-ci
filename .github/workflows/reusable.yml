@@ -627,13 +627,15 @@ jobs:
           # ═══════════════════════════════════════════════════════════════
           if is_true('ENABLE_CMAKE'):
               all_jobs = [
-                { "os": "ubuntu-latest",        "build_shared": "ON",  "build_type": "Debug", "generator": "Unix Makefiles" },
-                { "os": "ubuntu-latest",        "build_shared": "OFF", "build_type": "Debug", "generator": "Unix Makefiles" },
-                { "os": "windows-2022",         "build_shared": "ON",  "build_type": "Debug", "generator": "Visual Studio 17 2022" },
-                { "os": "windows-2022",         "build_shared": "OFF", "build_type": "Debug", "generator": "Visual Studio 17 2022" },
-                { "os": "windows-2025-vs2026",  "build_shared": "OFF", "build_type": "Debug", "generator": "Visual Studio 18 2026" },
+                { "os": "ubuntu-latest",        "build_shared": "ON",  "build_type": "Debug",   "generator": "Unix Makefiles" },
+                { "os": "ubuntu-latest",        "build_shared": "OFF", "build_type": "Debug",   "generator": "Unix Makefiles" },
+                { "os": "ubuntu-latest",        "build_shared": "OFF", "build_type": "Release", "generator": "Unix Makefiles" },
+                { "os": "windows-2022",         "build_shared": "ON",  "build_type": "Debug",   "generator": "Visual Studio 17 2022" },
+                { "os": "windows-2022",         "build_shared": "OFF", "build_type": "Debug",   "generator": "Visual Studio 17 2022" },
+                { "os": "windows-2025-vs2026",  "build_shared": "OFF", "build_type": "Debug",   "generator": "Visual Studio 18 2026" },
+                { "os": "windows-2025-vs2026",  "build_shared": "OFF", "build_type": "Release", "generator": "Visual Studio 18 2026" },
                 { "name": "Min. CMake", "cmake_version": os.environ["MIN_CMAKE_VERSION"],
-                  "os": "ubuntu-latest",        "build_shared": "ON",  "build_type": "Debug", "generator": "Unix Makefiles" },
+                  "os": "ubuntu-latest",        "build_shared": "ON",  "build_type": "Debug",   "generator": "Unix Makefiles" },
               ]
           else:
               all_jobs = ()
