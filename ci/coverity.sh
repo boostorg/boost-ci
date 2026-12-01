@@ -38,6 +38,21 @@
 
 set -eux
 
+function print_on_gha {
+  (
+    set +x
+    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || echo "$@"
+  ) 2> /dev/null
+}
+
+function error {
+  (
+    set +x
+    print_on_gha "::error title=Coverity::$1"
+    echo "ERROR: $1"
+  ) 2> /dev/null
+}
+
 CI_DIR="$(dirname "${BASH_SOURCE[0]}")"
 
 : "${COVERITY_PROJECT:=${BOOST_REPO:-}}"
@@ -53,13 +68,40 @@ echo "Description: ${COVERITY_DESCRIPTION:?COVERITY_DESCRIPTION must be set}"
 echo "Email: ${COVERITY_SCAN_NOTIFICATION_EMAIL:?COVERITY_SCAN_NOTIFICATION_EMAIL must be set}"
 
 pushd /tmp
-if [[ "${1:-}" != "--skipdownload" ]]; then
+if [[ "${1:-}" == "--skipdownload" ]]; then
+  echo "Skipping Coverity Scan tools download."
+elif [[ -n "${1:-}" ]]; then
+  echo "ERROR: Unknown option: $1"
+  exit 1
+else
+  print_on_gha "::group::Download Coverity Scan tools"
   rm -rf coverity_tool.tgz cov-analysis*
-  curl -L -d "token=$COVERITY_SCAN_TOKEN&project=$COVERITY_PROJECT" -X POST https://scan.coverity.com/download/cxx/linux64 -o coverity_tool.tgz
-  tar xzf coverity_tool.tgz
+  if ! (set +x
+      curl --fail --silent --show-error -L \
+          --data-urlencode "token=$COVERITY_SCAN_TOKEN" \
+          --data-urlencode "project=$COVERITY_PROJECT" \
+          https://scan.coverity.com/download/cxx/linux64 \
+          -o coverity_tool.tgz
+  ); then
+      error "Failed to download Coverity Scan tools."
+      print_on_gha "::endgroup::"
+      exit 1
+  fi
+  if ! tar xzf coverity_tool.tgz; then
+      error "Failed to extract Coverity Scan tools."
+      print_on_gha "::endgroup::"
+      exit 1
+  fi
+  print_on_gha "::endgroup::"
 fi
-COVBIN=$(echo "$(pwd)"/cov-analysis*/bin)
-export PATH=$COVBIN:$PATH
+
+print_on_gha "::group::Prepare build with Coverity Scan"
+cov_bins=(/tmp/cov-analysis*/bin)
+if [[ ! -d "${cov_bins[0]}" ]]; then
+  error "Coverity tools not found in /tmp. Run without --skipdownload."
+  exit 1
+fi
+export PATH="${cov_bins[0]}:$PATH"
 popd
 
 if [[ "${COVERITY_CLEAN_BUILD}" == "1" ]]; then
@@ -72,18 +114,72 @@ if [[ -n "${COVERITY_COMPILER:-}" ]]; then
   cov-configure --template --compiler "${COVERITY_COMPILER}" --comptype "clangcxx"
   unset CXX
 fi
+print_on_gha "::endgroup::"
 
+print_on_gha "::group::Build"
 cov-build --dir "${RESULTS_DIR}" "$CI_DIR"/build.sh
+print_on_gha "::endgroup::"
 
+print_on_gha "::group::Prepare upload"
 ls -ls "${RESULTS_DIR}"
 tail -50 "${RESULTS_DIR}/build-log.txt"
 
 COVERITY_ARCHIVE=cov-int.tar.cz
 tar cJf "${COVERITY_ARCHIVE}" "${RESULTS_DIR}"
+print_on_gha "::endgroup::"
 
-curl --form token="$COVERITY_SCAN_TOKEN" \
-     --form email="$COVERITY_SCAN_NOTIFICATION_EMAIL" \
-     --form file=@"${COVERITY_ARCHIVE}" \
-     --form version="$COVERITY_VERSION" \
-     --form description="$COVERITY_DESCRIPTION" \
-     https://scan.coverity.com/builds?project="$COVERITY_PROJECT"
+print_on_gha "::group::Upload Coverity Scan results"
+response_file=$(mktemp)
+if http_code=$(
+        set +x
+        curl --silent --show-error \
+          --output "$response_file" \
+          --write-out "%{http_code}" \
+          --form token="$COVERITY_SCAN_TOKEN" \
+          --form email="$COVERITY_SCAN_NOTIFICATION_EMAIL" \
+          --form file=@"${COVERITY_ARCHIVE}" \
+          --form version="$COVERITY_VERSION" \
+          --form description="$COVERITY_DESCRIPTION" \
+          --url-query project="$COVERITY_PROJECT" \
+          "https://scan.coverity.com/builds"); then
+    curl_status=0
+else
+    curl_status=$?
+fi
+
+response=$(cat "$response_file")
+rm -f "$response_file"
+print_on_gha "::endgroup::"
+
+if [ "$curl_status" -ne 0 ]; then
+    error "Upload failed due to a network or curl error (exit code $curl_status)."
+    echo "$response"
+    exit 1
+fi
+
+echo "Response (HTTP $http_code): $response"
+echo
+echo
+
+if grep -qF "Your build is already in the queue" <<< "$response"; then
+    error "Upload skipped. A previous build is still being analyzed."
+    exit 0
+fi
+
+if grep -qF "Access denied" <<< "$response"; then
+    error "Access denied. Check the Coverity project name and token."
+    exit 1
+fi
+
+case "$http_code" in
+    2??)
+        echo "Build successfully uploaded to Coverity." ;;
+    429)
+        error "Rate limit reached. Try again later." ;;
+    5??)
+        error "Server error (HTTP $http_code)."
+        exit 1 ;;
+    *)
+        error "Upload failed with HTTP $http_code."
+        exit 1 ;;
+esac
