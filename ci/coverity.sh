@@ -111,7 +111,12 @@ rm -rf "${RESULTS_DIR}"
 mkdir -p "${RESULTS_DIR}"
 
 if [[ -n "${COVERITY_COMPILER:-}" ]]; then
-  cov-configure --template --compiler "${COVERITY_COMPILER}" --comptype "clangcxx"
+  if [[ $COVERITY_COMPILER == *clang* ]]; then
+    comptype="clangcxx"
+  else
+    comptype="gcc"
+  fi
+  cov-configure --template --compiler "${COVERITY_COMPILER}" --comptype "$comptype"
   unset CXX
 fi
 print_on_gha "::endgroup::"
