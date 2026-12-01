@@ -44,7 +44,13 @@ CI_DIR="$(dirname "${BASH_SOURCE[0]}")"
 : "${COVERITY_VERSION:=${BOOST_BRANCH:-}}"
 : "${COVERITY_DESCRIPTION:=${COVERITY_PROJECT}}"
 : "${COVERITY_CLEAN_BUILD:=1}"
-RESULTS_DIR="cov-int"
+RESULTS_DIR="$(pwd)/cov-int"
+
+: "${COVERITY_SCAN_TOKEN:?COVERITY_SCAN_TOKEN must be set}"
+echo "Project: ${COVERITY_PROJECT:?COVERITY_PROJECT or BOOST_REPO must be set}"
+echo "Version: ${COVERITY_VERSION:?COVERITY_VERSION must be set}"
+echo "Description: ${COVERITY_DESCRIPTION:?COVERITY_DESCRIPTION must be set}"
+echo "Email: ${COVERITY_SCAN_NOTIFICATION_EMAIL:?COVERITY_SCAN_NOTIFICATION_EMAIL must be set}"
 
 pushd /tmp
 if [[ "${1:-}" != "--skipdownload" ]]; then
