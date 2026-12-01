@@ -129,7 +129,7 @@ print_on_gha "::group::Prepare upload"
 ls -ls "${RESULTS_DIR}"
 tail -50 "${RESULTS_DIR}/build-log.txt"
 
-COVERITY_ARCHIVE=cov-int.tar.cz
+COVERITY_ARCHIVE=cov-int.tar.xz
 tar cJf "${COVERITY_ARCHIVE}" "${RESULTS_DIR}"
 print_on_gha "::endgroup::"
 
