@@ -140,12 +140,12 @@ if http_code=$(
         curl --silent --show-error \
           --output "$response_file" \
           --write-out "%{http_code}" \
+          --form project="$COVERITY_PROJECT" \
           --form token="$COVERITY_SCAN_TOKEN" \
           --form email="$COVERITY_SCAN_NOTIFICATION_EMAIL" \
           --form file=@"${COVERITY_ARCHIVE}" \
           --form version="$COVERITY_VERSION" \
           --form description="$COVERITY_DESCRIPTION" \
-          --url-query project="$COVERITY_PROJECT" \
           "https://scan.coverity.com/builds"); then
     curl_status=0
 else
