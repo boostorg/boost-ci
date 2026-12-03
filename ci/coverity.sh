@@ -67,7 +67,6 @@ echo "Version: ${COVERITY_VERSION:?COVERITY_VERSION must be set}"
 echo "Description: ${COVERITY_DESCRIPTION:?COVERITY_DESCRIPTION must be set}"
 echo "Email: ${COVERITY_SCAN_NOTIFICATION_EMAIL:?COVERITY_SCAN_NOTIFICATION_EMAIL must be set}"
 
-pushd /tmp
 if [[ "${1:-}" == "--skipdownload" ]]; then
   echo "Skipping Coverity Scan tools download."
 elif [[ -n "${1:-}" ]]; then
@@ -75,6 +74,7 @@ elif [[ -n "${1:-}" ]]; then
   exit 1
 else
   print_on_gha "::group::Download Coverity Scan tools"
+  pushd /tmp
   rm -rf coverity_tool.tgz cov-analysis*
   if ! (set +x
       curl --fail --silent --show-error -L \
@@ -92,17 +92,20 @@ else
       print_on_gha "::endgroup::"
       exit 1
   fi
+  popd
   print_on_gha "::endgroup::"
 fi
 
 print_on_gha "::group::Prepare build with Coverity Scan"
+
 cov_bins=(/tmp/cov-analysis*/bin)
 if [[ ! -d "${cov_bins[0]}" ]]; then
   error "Coverity tools not found in /tmp. Run without --skipdownload."
   exit 1
 fi
 export PATH="${cov_bins[0]}:$PATH"
-popd
+echo "Coverity Scan tool version:"
+cov-build --help | head -2
 
 if [[ "${COVERITY_CLEAN_BUILD}" == "1" ]]; then
   "$CI_DIR"/build.sh clean
