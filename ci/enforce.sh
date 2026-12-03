@@ -11,13 +11,10 @@
 set -e
 
 function print_on_gha {
-  (
-    set +x
     [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || [[ "${BOOST_CI_IN_GHA_GROUP:-false}" == "true" ]] || printf '%s\n' "$*"
-  ) 2>/dev/null
 }
 
-print_on_gha "::group::Set & Check B2 variables"
+{ print_on_gha "::group::Set & Check B2 variables"; } 2>/dev/null
 
 function get_python_executable {
     if command -v python &> /dev/null; then
@@ -156,4 +153,4 @@ else
   )
 fi
 
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null

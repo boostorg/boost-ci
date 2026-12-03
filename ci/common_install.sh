@@ -29,10 +29,7 @@ set -ex
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
 
 function print_on_gha {
-  (
-    set +x
     [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
-  ) 2> /dev/null
 }
 
 if [[ "${RUNNER_OS:-}" == "macOS" ]]; then
@@ -74,11 +71,11 @@ if [[ "${B2_USE_CCACHE:-}" == "1" ]]; then
     fi
 fi
 
-print_on_gha "::group::Setup B2 variables"
+{ print_on_gha "::group::Setup B2 variables"; } 2>/dev/null
 . "$CI_DIR"/enforce.sh 2>&1
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
-print_on_gha "::group::Checkout and setup Boost build tree"
+{ print_on_gha "::group::Checkout and setup Boost build tree"; } 2>/dev/null
 pythonexecutable=$(get_python_executable)
 $pythonexecutable --version
 
@@ -150,9 +147,9 @@ fi
 
 # shellcheck disable=SC2086
 $pythonexecutable tools/boostdep/depinst/depinst.py --include benchmark --include example --include examples --include tools "${DEPINST_ARGS[@]}" $DEPINST "$SELF"
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
-print_on_gha "::group::Setup B2"
+{ print_on_gha "::group::Setup B2"; } 2>/dev/null
 # Deduce B2_TOOLSET if unset from B2_COMPILER
 if [[ -z "${B2_TOOLSET:-}" ]] && [[ -n "${B2_COMPILER:-}" ]]; then
     if [[ "$B2_COMPILER" =~ clang ]]; then
@@ -340,10 +337,10 @@ function show_bootstrap_log
 {
     cat bootstrap.log
 }
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
 if [[ "${B2_DONT_BOOTSTRAP:0}" != "1" ]]; then
-    print_on_gha "::group::Bootstrap B2"
+    { print_on_gha "::group::Bootstrap B2"; } 2>/dev/null
     trap show_bootstrap_log ERR
     # Check if b2 already exists. This would (only) happen in a caching scenario. The purpose of caching is to save time by not recompiling everything.
     # The user may clear cache or delete b2 beforehand if they wish to rebuild.
@@ -364,5 +361,5 @@ if [[ "${B2_DONT_BOOTSTRAP:0}" != "1" ]]; then
     fi
     trap - ERR
     ${B2_WRAPPER:-} ./b2 -d0 headers ${B2_HEADERS_FLAGS:-}
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 fi

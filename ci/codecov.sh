@@ -42,7 +42,7 @@ if [[ "$coverage_action" == "setup" ]]; then
     fi
 
 elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" ]]; then
-    print_on_gha "::group::Determine options"
+    { print_on_gha "::group::Determine options"; } 2>/dev/null
     gcc_ver=
     if [[ "${B2_TOOLSET}" == gcc* ]]; then
         if [[ "${B2_TOOLSET}" =~ gcc-([0-9]+) ]]; then
@@ -89,9 +89,9 @@ elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" 
         exit 1
     esac
 
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 
-    print_on_gha "::group::Install LCov"
+    { print_on_gha "::group::Install LCov"; } 2>/dev/null
     # The four LEVELs for error suppression above are meant to cover the most common cases.
     # You can still select a fully custom option by using $LCOV_OPTIONS (in which case you may set $LCOV_IGNORE_ERRORS_LEVEL=off).
 
@@ -120,9 +120,9 @@ elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" 
     command -v lcov
     lcov --version
 
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 
-    print_on_gha "::group::Initial coverage data collection"
+    { print_on_gha "::group::Initial coverage data collection"; } 2>/dev/null
 
     # switch back to the original source code directory
     cd "$BOOST_CI_SRC_FOLDER"
@@ -132,9 +132,9 @@ elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" 
     # dump a summary on the console
     lcov "${LCOV_OPTIONS[@]}" --list all.info
 
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 
-    print_on_gha "::group::Filter coverage data"
+    { print_on_gha "::group::Filter coverage data"; } 2>/dev/null
     { set +x; } &> /dev/null
     # all.info contains all the coverage info for all projects - limit to ours
     # Collect headers of our project/repo
@@ -160,11 +160,11 @@ elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" 
 
     # Remove user-specified patterns from the coverage report
     if [ -n "${COVERAGE_EXCLUDES:-}" ]; then
-        print_on_gha "::endgroup::"
-        print_on_gha "::group::Show coverage data before exclusions"
+        { print_on_gha "::endgroup::"; } 2>/dev/null
+        { print_on_gha "::group::Show coverage data before exclusions"; } 2>/dev/null
         lcov "${LCOV_OPTIONS[@]}" --list coverage.info
-        print_on_gha "::endgroup::"
-        print_on_gha "::group::Final coverage filtering"
+        { print_on_gha "::endgroup::"; } 2>/dev/null
+        { print_on_gha "::group::Final coverage filtering"; } 2>/dev/null
 
         # Split the multiline env var into an array of patterns relative to $BOOST_ROOT/libs/$SELF
         patterns=()
@@ -189,19 +189,19 @@ elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" 
         # Similar for headers symlinked to /boost
         sed -i "s|^SF:$BOOST_ROOT/boost/|SF:include/boost/|" coverage.info
     fi
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 
-    print_on_gha "::group::Show (final) coverage data"
+    { print_on_gha "::group::Show (final) coverage data"; } 2>/dev/null
     # dump a summary on the console - helps us identify problems in pathing
     # note this has test file coverage in it - if you do not want to count test
     # files against your coverage numbers then use a .codecov.yml file which
     # must be checked into the default branch (it is not read or used from a
     # pull request)
     lcov "${LCOV_OPTIONS[@]}" --list coverage.info
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 
     if [[ "$coverage_action" == "upload" ]] && [[ "${BOOST_CI_CODECOV_IO_UPLOAD:-}" != "skip" ]]; then
-        print_on_gha "::group::Upload to Codecov"
+        { print_on_gha "::group::Upload to Codecov"; } 2>/dev/null
         #
         # upload to codecov.io
         #
@@ -224,7 +224,7 @@ elif [[ "$coverage_action" == "collect" ]] || [[ "$coverage_action" == "upload" 
         chmod +x codecov
         ./codecov --verbose --nonZero ${CODECOV_NAME:+--name "$CODECOV_NAME"} ${CODECOV_TOKEN:+--token "$CODECOV_TOKEN"} -f coverage.info -X search
         # end of [[ "$BOOST_CI_CODECOV_IO_UPLOAD" != "skip" ]] section
-        print_on_gha "::endgroup::"
+        { print_on_gha "::endgroup::"; } 2>/dev/null
     fi
 else
     echo "Invalid parameter for codecov.sh: '$coverage_action'." >&2

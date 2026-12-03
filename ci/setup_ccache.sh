@@ -11,14 +11,11 @@
 set -euo pipefail
 
 function print_on_gha {
-  (
-    set +x
     [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
-  ) 2> /dev/null
 }
 
 if ! command -v ccache &> /dev/null; then
-    print_on_gha "::group::Installing CCache"
+    { print_on_gha "::group::Installing CCache"; } 2>/dev/null
     installed=0
     if [[ -f /etc/debian_version ]]; then
         if sudo apt-get -o Acquire::Retries="${NET_RETRY_COUNT:-3}" -y -q --no-install-suggests --no-install-recommends install ccache; then
@@ -63,10 +60,10 @@ if ! command -v ccache &> /dev/null; then
             fi
         fi
     fi
-    print_on_gha "::endgroup::"
+    { print_on_gha "::endgroup::"; } 2>/dev/null
 fi
 
-print_on_gha "::group::Configuring CCache"
+{ print_on_gha "::group::Configuring CCache"; } 2>/dev/null
 ccache --version
 
 # This also sets the default values
@@ -80,4 +77,4 @@ fi
 
 ccache -z
 echo "CCache config: $(ccache -p)"
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null

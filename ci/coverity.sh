@@ -39,10 +39,7 @@
 set -eux
 
 function print_on_gha {
-  (
-    set +x
     [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
-  ) 2> /dev/null
 }
 
 function error {
@@ -50,7 +47,7 @@ function error {
     set +x
     print_on_gha "::error title=Coverity::$1"
     echo "ERROR: $1"
-  ) 2> /dev/null
+  ) 2>/dev/null
 }
 
 CI_DIR="$(dirname "${BASH_SOURCE[0]}")"
@@ -73,7 +70,7 @@ elif [[ -n "${1:-}" ]]; then
   echo "ERROR: Unknown option: $1"
   exit 1
 else
-  print_on_gha "::group::Download Coverity Scan tools"
+  { print_on_gha "::group::Download Coverity Scan tools"; } 2>/dev/null
   pushd /tmp
   rm -rf coverity_tool.tgz cov-analysis*
   echo "cURL command hidden to protect token"
@@ -86,19 +83,19 @@ else
       && echo "Download succeeded"
   ); then
       error "Failed to download Coverity Scan tools."
-      print_on_gha "::endgroup::"
+      { print_on_gha "::endgroup::"; } 2>/dev/null
       exit 1
   fi
   if ! tar xzf coverity_tool.tgz; then
       error "Failed to extract Coverity Scan tools."
-      print_on_gha "::endgroup::"
+      { print_on_gha "::endgroup::"; } 2>/dev/null
       exit 1
   fi
   popd
-  print_on_gha "::endgroup::"
+  { print_on_gha "::endgroup::"; } 2>/dev/null
 fi
 
-print_on_gha "::group::Prepare build with Coverity Scan"
+{ print_on_gha "::group::Prepare build with Coverity Scan"; } 2>/dev/null
 
 cov_bins=(/tmp/cov-analysis*/bin)
 if [[ ! -d "${cov_bins[0]}" ]]; then
@@ -124,23 +121,23 @@ if [[ -n "${COVERITY_COMPILER:-}" ]]; then
   cov-configure --template --compiler "${COVERITY_COMPILER}" --comptype "$comptype"
   unset CXX
 fi
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
-print_on_gha "::group::Build"
+{ print_on_gha "::group::Build"; } 2>/dev/null
 export BOOST_CI_IN_GHA_GROUP=true
 cov-build --dir "${RESULTS_DIR}" "$CI_DIR"/build.sh
 BOOST_CI_IN_GHA_GROUP=false
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
-print_on_gha "::group::Prepare upload"
+{ print_on_gha "::group::Prepare upload"; } 2>/dev/null
 ls -ls "${RESULTS_DIR}"
 tail -50 "${RESULTS_DIR}/build-log.txt"
 
 COVERITY_ARCHIVE=cov-int.tar.xz
 tar cJf "${COVERITY_ARCHIVE}" "${RESULTS_DIR}"
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
-print_on_gha "::group::Upload Coverity Scan results"
+{ print_on_gha "::group::Upload Coverity Scan results"; } 2>/dev/null
 response_file=$(mktemp)
 if http_code=$(
         set +x
@@ -161,9 +158,9 @@ fi
 
 response=$(cat "$response_file")
 rm -f "$response_file"
-print_on_gha "::endgroup::"
+{ print_on_gha "::endgroup::"; } 2>/dev/null
 
-{ set +x } &>/dev/null # Only reporting follows
+{ set +x; } &>/dev/null # Only reporting follows
 
 if [ "$curl_status" -ne 0 ]; then
     error "Upload failed due to a network or curl error (exit code $curl_status)."
