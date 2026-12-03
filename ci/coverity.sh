@@ -163,6 +163,8 @@ response=$(cat "$response_file")
 rm -f "$response_file"
 print_on_gha "::endgroup::"
 
+{ set +x } &>/dev/null # Only reporting follows
+
 if [ "$curl_status" -ne 0 ]; then
     error "Upload failed due to a network or curl error (exit code $curl_status)."
     echo "$response"
