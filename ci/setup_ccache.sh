@@ -11,7 +11,10 @@
 set -euo pipefail
 
 function print_on_gha {
-    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || echo "$@"
+  (
+    set +x
+    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
+  ) 2> /dev/null
 }
 
 if ! command -v ccache &> /dev/null; then

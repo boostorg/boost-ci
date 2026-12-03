@@ -29,9 +29,10 @@ set -ex
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
 
 function print_on_gha {
-    { set +x; } &> /dev/null
-    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || echo "$@"
-    set -x
+  (
+    set +x
+    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
+  ) 2> /dev/null
 }
 
 if [[ "${RUNNER_OS:-}" == "macOS" ]]; then

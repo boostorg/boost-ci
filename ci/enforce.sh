@@ -11,9 +11,10 @@
 set -e
 
 function print_on_gha {
-    { set +x; } &> /dev/null
-    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || echo "$@"
-    { set -x; } &> /dev/null
+  (
+    set +x
+    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
+  ) 2>/dev/null
 }
 
 print_on_gha "::group::Set & Check B2 variables"

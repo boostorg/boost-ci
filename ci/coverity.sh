@@ -41,7 +41,7 @@ set -eux
 function print_on_gha {
   (
     set +x
-    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || echo "$@"
+    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
   ) 2> /dev/null
 }
 
