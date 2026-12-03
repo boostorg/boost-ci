@@ -122,7 +122,9 @@ fi
 print_on_gha "::endgroup::"
 
 print_on_gha "::group::Build"
+export BOOST_CI_IN_GHA_GROUP=true
 cov-build --dir "${RESULTS_DIR}" "$CI_DIR"/build.sh
+BOOST_CI_IN_GHA_GROUP=false
 print_on_gha "::endgroup::"
 
 print_on_gha "::group::Prepare upload"

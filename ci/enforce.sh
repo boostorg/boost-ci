@@ -13,7 +13,7 @@ set -e
 function print_on_gha {
   (
     set +x
-    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || printf '%s\n' "$*"
+    [[ "${GITHUB_ACTIONS:-false}" != "true" ]] || [[ "${BOOST_CI_IN_GHA_GROUP:-false}" == "true" ]] || printf '%s\n' "$*"
   ) 2>/dev/null
 }
 
