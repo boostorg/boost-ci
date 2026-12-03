@@ -76,12 +76,14 @@ else
   print_on_gha "::group::Download Coverity Scan tools"
   pushd /tmp
   rm -rf coverity_tool.tgz cov-analysis*
+  echo "cURL command hidden to protect token"
   if ! (set +x
       curl --fail --silent --show-error -L \
           --data-urlencode "token=$COVERITY_SCAN_TOKEN" \
           --data-urlencode "project=$COVERITY_PROJECT" \
           https://scan.coverity.com/download/cxx/linux64 \
-          -o coverity_tool.tgz
+          -o coverity_tool.tgz \
+      && echo "Download succeeded"
   ); then
       error "Failed to download Coverity Scan tools."
       print_on_gha "::endgroup::"
