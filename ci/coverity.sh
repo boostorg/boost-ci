@@ -103,8 +103,10 @@ if [[ ! -d "${cov_bins[0]}" ]]; then
   exit 1
 fi
 export PATH="${cov_bins[0]}:$PATH"
-echo "Coverity Scan tool version:"
-cov-build --help | head -2
+{
+  echo "Coverity Scan tool version:"
+  cov-build --help | grep -i version| head -2
+} 2>/dev/null
 
 if [[ "${COVERITY_CLEAN_BUILD}" == "1" ]]; then
   "$CI_DIR"/build.sh clean
