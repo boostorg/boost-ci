@@ -56,7 +56,7 @@ CI_DIR="$(dirname "${BASH_SOURCE[0]}")"
 : "${COVERITY_VERSION:=${BOOST_BRANCH:-}}"
 : "${COVERITY_DESCRIPTION:=${COVERITY_PROJECT}}"
 : "${COVERITY_CLEAN_BUILD:=1}"
-RESULTS_DIR="$(pwd)/cov-int"
+RESULTS_DIR="$(pwd)/cov-int" # Name expected by Coverity
 
 : "${COVERITY_SCAN_TOKEN:?COVERITY_SCAN_TOKEN must be set}"
 echo "Project: ${COVERITY_PROJECT:?COVERITY_PROJECT or BOOST_REPO must be set}"
@@ -134,7 +134,8 @@ ls -ls "${RESULTS_DIR}"
 tail -50 "${RESULTS_DIR}/build-log.txt"
 
 COVERITY_ARCHIVE=cov-int.tar.xz
-tar cJf "${COVERITY_ARCHIVE}" "${RESULTS_DIR}"
+# Strip parent folders when archiving
+tar cJf "${COVERITY_ARCHIVE}" -C "$(dirname "${RESULTS_DIR}")" "$(basename "${RESULTS_DIR}")"
 { print_on_gha "::endgroup::"; } 2>/dev/null
 
 { print_on_gha "::group::Upload Coverity Scan results"; } 2>/dev/null
