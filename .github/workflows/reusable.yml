@@ -346,7 +346,6 @@ jobs:
               job_filters.append({'os': excluded_os})
           if not is_true('ENABLE_32BIT'):
               job_filters.append({'address-model': '32'})
-              job_filters.append({'sys': 'MINGW32'})
           if not is_true('ENABLE_MULTIARCH'):
               job_filters.append({'multiarch': 'yes'})
           if not is_true('ENABLE_SANITIZERS'):
@@ -615,8 +614,8 @@ jobs:
           # ═══════════════════════════════════════════════════════════════
           if is_true('ENABLE_MINGW'):
               all_jobs = [
-                  {"sys": "MINGW32", "compiler": "gcc", "cxxstd": "11,17,20"},
-                  {"sys": "MINGW64", "compiler": "gcc", "cxxstd": "11,17,20"},
+                  {"sys": "UCRT64",  "compiler": "gcc",   "cxxstd": "11,17,20"},
+                  {"sys": "CLANG64", "compiler": "clang", "cxxstd": "11,17,20"},
               ]
           else:
               all_jobs = ()
@@ -846,7 +845,7 @@ jobs:
                       sys = e['sys']
                       compiler = e['compiler']
                       cxxstd = e.get('cxxstd', '[default]')
-                      arch = e.get('address-model', sys.upper().replace('MINGW', '')) # Default: MINGW64 -> 64
+                      arch = e.get('address-model', '64') # UCRT64 and CLANG64 are both 64-bit
                       summary += f"| {sys} | {compiler} | {cxxstd} | {arch} |\n"
                   summary += "\n"
 
@@ -1314,7 +1313,7 @@ jobs:
           msystem: ${{matrix.sys}}
           update: true
           install: git python
-          pacboy: gcc:p cmake:p ninja:p
+          pacboy: ${{matrix.compiler}}:p cmake:p ninja:p
 
       - name: Fetch Boost.CI
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
